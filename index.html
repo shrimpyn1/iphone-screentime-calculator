@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<title>iPhone Full-Charge Screen Time Calculator</title>
+<style>
+  :root{
+    --bg: #0b1022;
+    --bg2:#0e1631;
+    --card:#0e1220cc;
+    --text:#e6eaf2;
+    --muted:#a7b0c3;
+    --accent:#7c97ff;
+    --accent2:#13e2a1;
+    --danger:#ff5e7d;
+    --ok:#8ff0b2;
+    --ring:#1c2446;
+    --shadow: 0 20px 50px rgba(0,0,0,.45), 0 2px 10px rgba(0,0,0,.3);
+    --radius:18px;
+    --speed: 260ms;
+  }
+
+  html,body{height:100%;background:
+    radial-gradient(1200px 900px at 15% 10%, #18204a 0%, transparent 55%),
+    radial-gradient(1200px 900px at 85% 90%, #14203e 0%, transparent 55%),
+    linear-gradient(160deg, var(--bg), var(--bg2));
+    color:var(--text); font: 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  }
+  *{box-sizing:border-box}
+  main{max-width:920px;margin:6vh auto;padding:24px}
+  header h1{margin:0 0 6px;font-weight:800;letter-spacing:.2px;font-size: clamp(28px, 3.5vw, 40px)}
+  header p{margin:0;color:var(--muted)}
+  .card{
+    margin-top:22px; background: linear-gradient(180deg, #111633cc, #0d1229cc);
+    border:1px solid #293056; border-radius:var(--radius);
+    box-shadow: var(--shadow);
+    padding: clamp(18px, 3vw, 28px); backdrop-filter: blur(14px);
+  }
+  label{display:block;font-weight:600;margin-bottom:8px}
+  .input-row{display:flex; gap:10px; align-items:center; position:relative}
+  input[type="text"]{
+    flex:1; background: #0b1024; color:var(--text);
+    border:1px solid #2a315d; border-radius:14px; padding:16px 18px;
+    outline:none; transition:border-color var(--speed), box-shadow var(--speed), transform var(--speed);
+    font-size: 16px; min-height: 52px;
+    box-shadow: inset 0 0 0 1px rgba(124,151,255,.08), 0 10px 30px rgba(34,41,86,.35);
+  }
+  input::placeholder{color:#7e88a8}
+  input:focus{
+    border-color:#4255b8; box-shadow: 0 0 0 6px rgba(124,151,255,.16), inset 0 0 0 1px rgba(124,151,255,.12);
+    transform: translateY(-1px);
+  }
+  button{
+    appearance:none; border:0; border-radius:12px; cursor:pointer; color:white;
+    padding:16px 20px; font-weight:700; letter-spacing:.2px; min-height: 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 10px 24px rgba(124,151,255,.35), inset 0 -4px 10px rgba(0,0,0,.2);
+    transition: transform var(--speed), filter var(--speed), box-shadow var(--speed);
+    white-space:nowrap;
+  }
+  button:hover{filter:brightness(1.05)}
+  button:active{transform: translateY(1px) scale(.997)}
+  button.ghost{
+    background: transparent; color: var(--muted); border:1px dashed #2e3769;
+    box-shadow:none;
+  }
+  .hints{margin-top:10px; color:var(--muted); font-size:14px}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .chip{
+    font: inherit; padding:10px 14px; border-radius:999px; color:#c7d1ea;
+    background: #0d1430; border:1px solid #2a335f; box-shadow:none; min-height: 40px;
+  }
+  .chip:hover{border-color:#3c4a89}
+
+  .result{
+    margin-top:22px; display:grid; grid-template-columns: 160px 1fr; gap:16px; align-items:center;
+    padding:18px; border-radius:16px; background:#0a1027; border:1px solid #27305a;
+    transition: opacity 420ms ease, transform 420ms ease, filter 420ms ease;
+  }
+  .hidden{opacity:0; transform: translateY(6px) scale(.997); filter: blur(.4px); pointer-events:none}
+  .ring-wrap{position:relative; width:150px; height:150px; display:grid; place-items:center}
+  .ring-label{position:absolute; text-align:center}
+  .ring-label .pct{font-weight:800; font-size:28px}
+  .ring-label .sub{display:block; margin-top:2px; color:var(--muted); font-size:12px; letter-spacing:.3px}
+
+  /* SVG ring styling */
+  svg{display:block; width:150px; height:150px}
+  .track{stroke: var(--ring); stroke-width:14; opacity:.9}
+  .progress{stroke-width:14; stroke-linecap:round; filter: drop-shadow(0 3px 6px rgba(19,226,161,.25))}
+  .progress { transition: stroke-dashoffset 700ms cubic-bezier(.22,1,.36,1) }
+
+  .numbers .primary{font-size: clamp(22px, 3vw, 28px); font-weight:800}
+  .numbers .primary .big{font-size: clamp(30px, 5vw, 46px); display:inline-block; padding-right:6px}
+  .unit{color:#c0c8db; font-weight:600}
+  .secondary{margin-top:8px; color:#c6d0ea}
+  .bad{color:var(--danger)}
+  .good{color:var(--ok)}
+  .notes{margin-top:12px; color:var(--muted)}
+  .actions{margin-top:14px; display:flex; gap:10px; flex-wrap:wrap}
+
+  details.assumptions{
+    margin-top:16px; border-top:1px dashed #2b3564; padding-top:14px; color:#b6c0da
+  }
+  details summary{cursor:pointer; user-select:none}
+  details[open]{animation: fadeIn 220ms ease}
+  @keyframes fadeIn{from{opacity:0; transform: translateY(4px)} to{opacity:1; transform:none}}
+
+  footer{margin-top:20px; color:#9faac6; font-size:13px; text-align:center; opacity:.8}
+  kbd{background:#0a112c; border:1px solid #2e3769; border-bottom-color:#1c2346; border-radius:6px; padding:2px 6px; font-family: ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace; color:#cbd6ff}
+  .pill{
+    display:inline-flex; gap:8px; align-items:center; padding:6px 10px; border-radius:999px; background:#0e1533; border:1px solid #293161; color:#cbd3ec; font-size:12px; margin-left:6px
+  }
+  .pill .dot{width:8px; height:8px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--accent2))}
+
+  /* Mobile optimizations for iPhone */
+  @media (max-width: 640px) {
+    main{padding:16px; margin:3vh auto}
+    header h1{font-size: 32px}
+    .card{padding:20px}
+    .input-row{flex-direction:column; gap:12px}
+    button{width:100%}
+    .result{grid-template-columns: 1fr; gap:20px; justify-items:center; text-align:center}
+    .ring-wrap{margin:0 auto}
+    .numbers{width:100%}
+    .actions{justify-content:center}
+    .chips{justify-content:center}
+  }
+
+  /* Prevent zoom on input focus in iOS Safari */
+  @supports (-webkit-touch-callout: none) {
+    input[type="text"] {
+      font-size: 16px !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Full-Charge Screen Time</h1>
+    <p class="subtitle">Paste or type: <kbd>75% usage, 6h31m screen time</kbd> <span class="pill"><span class="dot"></span> Live parsing</span></p>
+  </header>
+
+  <section class="card" aria-label="calculator">
+    <label for="input">Your day’s stats</label>
+    <div class="input-row">
+      <input id="input" type="text" spellcheck="false" autocomplete="off"
+        placeholder="e.g., 75% usage, 6h31m screen time — or 42% remaining, 2:58" />
+      <button id="calc" aria-label="Calculate">Calculate</button>
+    </div>
+    <div class="hints">Understands formats like: <em>75%</em> or <em>75 percent</em>; time as <em>6h31m</em>, <em>6:31</em>, <em>6.5h</em>, or <em>391 min</em>. If you say “remaining/left,” I’ll treat it as battery <strong>left</strong> and invert it.</div>
+
+    <div class="chips" aria-label="quick examples">
+      <button class="chip" data-fill="75% usage, 6h31m screen time">75% • 6h31m</button>
+      <button class="chip" data-fill="42% remaining, 2:58 screen time">42% left • 2:58</button>
+      <button class="chip" data-fill="90% usage, 9h 5m screen time">90% • 9h5m</button>
+      <button class="chip" data-fill="63 percent usage, 4.2h">63% • 4.2h</button>
+    </div>
+
+    <div id="result" class="result hidden" role="status" aria-live="polite">
+      <div class="ring-wrap">
+        <!-- SVG circular progress ring -->
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7c97ff"/>
+              <stop offset="100%" stop-color="#13e2a1"/>
+            </linearGradient>
+          </defs>
+          <!-- background track -->
+          <circle class="track" cx="60" cy="60" r="46" fill="none"/>
+          <!-- animated progress -->
+          <circle id="bar" class="progress" cx="60" cy="60" r="46" fill="none" stroke="url(#grad)"/>
+        </svg>
+        <div class="ring-label">
+          <div class="pct" id="usedPct">0%</div>
+          <span class="sub" id="usedType">used</span>
+        </div>
+      </div>
+
+      <div class="numbers">
+        <div class="primary">
+          <span class="big" id="fullTime">—</span>
+          <span class="unit">at 100%</span>
+        </div>
+        <div class="secondary">
+          <span id="per10">—</span> per 10% • <span id="per1">—</span> per 1%
+        </div>
+        <div class="notes" id="note"></div>
+        <div class="actions">
+          <button id="copy">Copy result</button>
+          <button id="reset" class="ghost">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="assumptions">
+      <summary>Assumptions & tips</summary>
+      <ul>
+        <li>Assumes battery drain scales ~linearly with screen-on time for that day. Background tasks, cell signal, and heat can make it non-linear.</li>
+        <li>Use “Screen On” time from iOS Battery settings for best consistency.</li>
+        <li>If you enter “remaining/left,” I treat that as charge left and convert it to “used.”</li>
+      </ul>
+    </details>
+  </section>
+
+  <footer>Built for quick what-if math — no data leaves your browser.</footer>
+</main>
+
+<script>
+/* --------- Utilities --------- */
+const $ = sel => document.querySelector(sel);
+const clamp = (n,min,max)=> Math.max(min, Math.min(max, n));
+
+function parseInput(raw){
+  const s = (raw || '').toLowerCase().replace(/，/g, ',').trim();
+
+  // Percent (accepts "75%", "75 percent", etc.)
+  let pctMatch = s.match(/(\d+(?:\.\d+)?)\s*%/) || s.match(/(\d+(?:\.\d+)?)\s*percent/);
+  if(!pctMatch){ return { error: 'Missing percentage (e.g., 75%).' }; }
+  let pct = parseFloat(pctMatch[1]); // % number as typed
+
+  // Determine if the % refers to remaining/left rather than used
+  const remaining = /\b(remaining|remain|left)\b/.test(s) || /\bbattery\s+at\b/.test(s) || /\bat\s*\d+\s*%/.test(s);
+  let usedPct = remaining ? (100 - pct) : pct;
+
+  // Time: accept "6:31", "6h31m", "6.5h", "391m", "6h", "31m", "6 hours 31 minutes"
+  const minutes = extractMinutes(s);
+  if(minutes == null || minutes <= 0){ return { error:'Missing or invalid screen time (e.g., 6h31m or 6:31).' }; }
+
+  if(!(usedPct > 0 && usedPct <= 100)){ return { error:'Percentage must be between 0 and 100.' }; }
+
+  return { usedPct, minutes, remainingFlag: remaining, typedPct: pct };
+}
+
+function extractMinutes(s){
+  // colon time first: 6:31
+  let m = s.match(/(\d+)\s*:\s*([0-5]?\d)/);
+  if(m){ return (+m[1])*60 + (+m[2]); }
+
+  // 6.5h, 6h31m, 6h, 31m, with words
+  let h = s.match(/(\d+(?:\.\d+)?)\s*h(?!z)/) || s.match(/(\d+(?:\.\d+)?)\s*hour/);
+  let mn = s.match(/(\d+)\s*m(?!s)/) || s.match(/(\d+)\s*min/);
+
+  if(h && mn){ return Math.round(parseFloat(h[1])*60) + parseInt(mn[1],10); }
+  if(h){ return Math.round(parseFloat(h[1]) * 60); }
+  if(mn){ return parseInt(mn[1],10); }
+
+  // Plain "X hours Y minutes" with optional plural (already covered above, but keep fallback)
+  let words = s.match(/(\d+(?:\.\d+)?)\s*hours?\s*(\d+)?\s*minutes?/);
+  if(words){ return Math.round(parseFloat(words[1])*60) + (words[2]? parseInt(words[2],10) : 0); }
+
+  return null;
+}
+
+function toHM(totalMinutes){
+  const sign = totalMinutes < 0 ? '-' : '';
+  const mins = Math.round(Math.abs(totalMinutes));
+  const h = Math.floor(mins/60);
+  const m = mins % 60;
+  return `${sign}${h}h ${m}m`;
+}
+function toPer(mins){ // per 10% and per 1%
+  return {
+    per10: toHM(mins * 10),
+    per1: toHM(mins)
+  }
+}
+
+/* --------- Ring setup --------- */
+const radius = 46;
+const circumference = 2 * Math.PI * radius;
+const bar = $('#bar');
+bar.style.strokeDasharray = `${circumference} ${circumference}`;
+bar.style.transform = 'rotate(-90deg)';
+bar.style.transformOrigin = '50% 50%';
+
+function setRing(percent){
+  const p = clamp(percent, 0.0001, 100);
+  const offset = circumference - (p / 100) * circumference;
+  bar.style.strokeDashoffset = `${offset}`;
+}
+
+/* --------- UI Glue --------- */
+const input = $('#input');
+const calcBtn = $('#calc');
+const result = $('#result');
+const usedPctEl = $('#usedPct');
+const usedTypeEl = $('#usedType');
+const fullTimeEl = $('#fullTime');
+const per10El = $('#per10');
+const per1El = $('#per1');
+const noteEl = $('#note');
+
+function computeAndRender(s){
+  const parsed = parseInput(s);
+  if(parsed.error){
+    result.classList.remove('hidden');
+    usedPctEl.textContent = '—';
+    usedTypeEl.textContent = 'used';
+    fullTimeEl.textContent = parsed.error;
+    fullTimeEl.classList.add('bad');
+    per10El.textContent = '—';
+    per1El.textContent = '—';
+    noteEl.textContent = '';
+    setRing(0.0001);
+    return;
+  }
+  fullTimeEl.classList.remove('bad');
+
+  const { usedPct, minutes, remainingFlag, typedPct } = parsed;
+  const perUnit = minutes / usedPct;           // minutes per 1%
+  const fullCharge = perUnit * 100;            // minutes at 100%
+  const perf = toPer(perUnit);
+
+  // Update ring + labels
+  usedPctEl.textContent = `${usedPct.toFixed(usedPct % 1 ? 1 : 0)}%`;
+  usedTypeEl.textContent = 'used';
+  setRing(usedPct);
+
+  // Numbers
+  fullTimeEl.textContent = toHM(fullCharge);
+  per10El.textContent = perf.per10;
+  per1El.textContent = perf.per1;
+
+  // Notes
+  const base = `Calculated from ${minutes} min screen-on at ${usedPct.toFixed(2).replace(/\.00$/,'')}% used.`;
+  const inv = remainingFlag ? ` Interpreted ${typedPct}% as remaining (so used ${usedPct.toFixed(2).replace(/\.00$/,'')}%).` : '';
+  noteEl.textContent = base + inv;
+  result.classList.remove('hidden');
+}
+
+calcBtn.addEventListener('click', () => computeAndRender(input.value));
+input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') computeAndRender(input.value); });
+input.addEventListener('input', debounce(()=> computeAndRender(input.value), 120));
+$('#reset').addEventListener('click', ()=>{
+  input.value=''; input.focus(); result.classList.add('hidden');
+  setRing(0.0001);
+});
+$('#copy').addEventListener('click', async ()=>{
+  const txt = `Full-charge screen time: ${fullTimeEl.textContent} (≈ ${per10El.textContent} per 10%).`;
+  try{ await navigator.clipboard.writeText(txt); flash($('#copy')); }catch(e){ flash($('#copy'), true); }
+});
+document.querySelectorAll('.chip').forEach(ch=>{
+  ch.addEventListener('click', ()=>{
+    input.value = ch.getAttribute('data-fill');
+    computeAndRender(input.value);
+  });
+});
+
+// Tiny feedback animation on copy/reset
+function flash(btn, error=false){
+  const prev = btn.textContent;
+  btn.textContent = error ? 'Couldn’t copy' : 'Copied!';
+  btn.style.filter = 'brightness(1.1)';
+  setTimeout(()=>{ btn.textContent = prev; btn.style.filter=''; }, 1100);
+}
+
+// Simple debounce
+function debounce(fn, wait=100){
+  let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn.apply(null,args), wait); }
+}
+
+// First paint
+setRing(0.0001);
+setTimeout(()=> input.focus({preventScroll:true}), 60);
+</script>
+</body>
+</html>
